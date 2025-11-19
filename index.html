@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modelo Financeiro | Campo de Gás Onshore</title>
+  <style>
+    :root { --bg:#ffffff; --text:#111827; --muted:#6b7280; --card:#ffffff; --bd:#e5e7eb; --accent:#111827; }
+    html,body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+    .wrap { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .tabs { display:inline-flex; border:1px solid var(--bd); border-radius: 14px; overflow:hidden; margin: 16px 0 20px; background:#fff; }
+    .tabbtn { padding:10px 14px; font-size: 13px; border:0; background:#fff; color:#374151; cursor:pointer; }
+    .tabbtn.active { background: var(--accent); color:#fff; }
+    .grid { display:grid; grid-gap: 16px; }
+    @media(min-width: 1024px){ .grid-3 { grid-template-columns: 1fr 2fr; } }
+    .card { background: var(--card); border:1px solid var(--bd); border-radius: 14px; padding: 16px; }
+    .card h2 { font-size: 16px; margin: 0 0 12px; }
+    .row { margin-bottom: 14px; }
+    .row label { display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 6px; }
+    .row input[type="range"] { width:100%; }
+    .kpis { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); grid-gap: 16px; }
+    .kpi { border:none; border-radius: 18px; padding: 16px; min-height: 96px; display:flex; flex-direction:column; justify-content:flex-start; color:#000; background:#f5f6f8; box-shadow:0 8px 18px rgba(15,23,42,.08); }
+    .kpi .cap { font-size:11px; color:#000; text-transform:uppercase; letter-spacing:.08em; font-weight:400; }
+    .kpi .val { font-size:18px; font-weight:600; margin-top:4px; color:#000; word-break:break-word; }
+    .kpi .val.multi{display:flex; flex-direction:column; gap:4px;}
+    .kpi.priceBox .sub { color:#000; font-weight:400; }
+    .kpi-lor-ice{background:#e6f2f7;}
+    .kpi-lor-celeste{background:#d6e8f5;}
+    .kpi-lor-sand{background:#f4d48f;}
+    .kpi-lor-blush{background:#fde7da;}
+    .kpi-lor-sage{background:#d7e4d3;}
+    .kpi-lor-stone{background:#e4e7ef;}
+    .scenario-layout{display:flex;flex-direction:column;gap:16px;}
+    .scenario-outputs{display:grid;grid-template-columns:1fr;grid-row-gap:16px;}
+    .scenario-table{padding:16px;}
+    @media(min-width:720px){
+      .kpi{min-height:110px;}
+      .kpi .val{font-size:20px;}
+    }
+    @media(min-width:1024px){
+      .scenario-layout{display:grid;grid-template-columns:1fr 1.3fr;gap:16px;align-items:start;}
+      .scenario-premissas{grid-column:1;grid-row:1 / span 2;}
+      .scenario-outputs{grid-column:2;grid-row:1;}
+      .scenario-table{grid-column:2;grid-row:2;}
+    }
+    table { width:100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align:left; padding: 8px 10px; border-top: 1px solid var(--bd); }
+    .flex { display:flex; align-items:center; justify-content: space-between; }
+    .small { font-size: 11px; color: var(--muted); }
+    .priceBox .val { font-size:22px; font-weight:700; }
+    .priceBox .sub { font-size: 11px; color: var(--muted); margin-top:4px; }
+    .note { margin-top: 16px; font-size: 12px; color: var(--muted); }
+    .hidden { display:none; }
+    .btn { padding: 8px 12px; border:1px solid var(--bd); border-radius: 12px; background:#fff; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="flex">
+      <div>
+        <h1>Modelo Financeiro | Campo de Gás Onshore</h1>
+        <div class="muted">Modelo real (sem inflação). FCFE descontado a Ke. Ano inicial: 2026. Reservas totais: 470 milhões m³.</div>
+      </div>
+      <button class="btn" id="resetBtn" type="button">Resetar padrões</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tabbtn active" id="tab-venda" type="button">Cenário 1 — Venda de gás</button>
+      <button class="tabbtn" id="tab-liq" type="button">Cenário 2 — Liquefação no campo</button>
+    </div>
+
+    <!-- Cenário 1 -->
+    <div id="view-venda">
+      <div class="grid grid-3 scenario-layout">
+        <section class="grid scenario-outputs">
+          <div class="kpis">
+            <div class="kpi kpi-lor-ice">
+              <div class="cap">NPV (@Ke)</div>
+              <div class="val">R$ <span id="c1_npv">0,00</span> mi</div>
+            </div>
+            <div class="kpi kpi-lor-celeste">
+              <div class="cap">Volume médio do modelo</div>
+              <div class="val"><span id="c1_volmed">0</span> mil m³/dia</div>
+            </div>
+            <div class="kpi kpi-lor-sand">
+              <div class="cap">Reservas consumidas</div>
+              <div class="val"><span id="c1_res">0,00</span> mi m³</div>
+            </div>
+          </div>
+
+          <div class="kpis">
+            <div class="kpi kpi-lor-blush">
+              <div class="cap">Último ano de operação</div>
+              <div class="val"><span id="c1_lastyear">—</span></div>
+            </div>
+            <div class="kpi priceBox kpi-lor-sage">
+              <div class="cap">Preço médio do modelo</div>
+              <div class="val"><span id="c1_price_pct">0,0</span>% do Brent</div>
+              <div class="sub">US$ <span id="c1_price_usd">0,00</span> / MMBtu</div>
+            </div>
+            <div class="kpi kpi-lor-stone">
+              <div class="cap">TIR (a.a., real)</div>
+              <div class="val"><span id="c1_irr">—</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card scenario-premissas">
+          <h2>Premissas — Cenário 1</h2>
+
+          <div class="row">
+            <label><span>Produção diária</span><span><span id="c1_prod_lbl">72</span> mil m³/dia</span></label>
+            <input type="range" id="c1_prod" min="0" max="150" step="1" value="72">
+          </div>
+
+          <div class="row">
+            <label><span>Brent (US$/bbl)</span><span>US$ <span id="c1_brent_lbl">66.90</span></span></label>
+            <input type="range" id="c1_brent" min="50" max="95" step="0.1" value="66.9">
+          </div>
+
+          <div class="row">
+            <label><span>Preço de venda (% do Brent)</span><span><span id="c1_pct_lbl">10.0</span>%</span></label>
+            <input type="range" id="c1_pct" min="0" max="15" step="0.1" value="10">
+            <div class="small">Brent: US$ <span id="c1_brent_lbl2">66.90</span> / bbl → preço gás ≈ US$ <span id="c1_price_usd_lbl">6.69</span> / MMBtu</div>
+          </div>
+
+          <div class="row">
+            <label><span>Margem EBITDA</span><span><span id="c1_marg_lbl">92.5</span>%</span></label>
+            <input type="range" id="c1_marg" min="0" max="92.5" step="0.1" value="92.5">
+          </div>
+
+          <div class="row">
+            <label><span>Custo de abandono (R$ mi)</span><span>R$ <span id="c1_abd_lbl">30.00</span></span></label>
+            <input type="range" id="c1_abd" min="0" max="50" step="0.1" value="30">
+          </div>
+
+          <div class="row">
+            <label><span>CapEx (R$ mi, ano 1)</span><span>R$ <span id="c1_capex_lbl">0.00</span></span></label>
+            <input type="range" id="c1_capex" min="0" max="50" step="0.1" value="0">
+          </div>
+
+          <div class="row">
+            <label><span>Preço de compra (R$ mi, ano 1)</span><span>R$ <span id="c1_buy_lbl">0.00</span></span></label>
+            <input type="range" id="c1_buy" min="0" max="120" step="0.1" value="0">
+          </div>
+
+          <div class="row">
+            <label><span>Ke (real)</span><span><span id="c1_ke_lbl">25.0</span>%</span></label>
+            <input type="range" id="c1_ke" min="0" max="50" step="0.1" value="25">
+          </div>
+        </section>
+
+        <section class="card scenario-table">
+          <div class="flex">
+            <h3 style="margin:0;font-size:14px;">Fluxo de Caixa (R$ milhões, reais)</h3>
+            <div class="small">Ano parcial proporcional; desconto por fração.</div>
+          </div>
+          <div style="overflow:auto; margin-top:8px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ano</th><th>Fraç.</th><th>Receita</th><th>Royalties</th><th>EBITDA</th><th>Aband.</th><th>Impostos</th><th>Capex</th><th>FCFE</th><th>PV</th>
+                </tr>
+              </thead>
+              <tbody id="c1_tbody">
+                <tr><td colspan="10" class="small">Sem dados.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <div class="note">Notas: (i) preços em US$/MMBtu derivados do Brent (%); (ii) royalties 7,5% da receita; (iii) impostos 34% sobre EBT; (iv) NPV em R$ milhões; (v) produção limitada a 470 MMm³.</div>
+    </div>
+
+    <!-- Cenário 2 -->
+    <div id="view-liq" class="hidden">
+      <div class="grid grid-3 scenario-layout">
+        <section class="grid scenario-outputs">
+          <div class="kpis">
+            <div class="kpi kpi-lor-ice">
+              <div class="cap">NPV (@Ke) — desalav. / alav.</div>
+              <div class="val multi">
+                <span>Desalav.: R$ <span id="c2_npv_unlev">0,00</span> mi</span>
+                <span>Alav.: R$ <span id="c2_npv_lev">0,00</span> mi</span>
+              </div>
+            </div>
+            <div class="kpi kpi-lor-celeste">
+              <div class="cap">Volume médio do modelo</div>
+              <div class="val"><span id="c2_volmed">0</span> mil m³/dia</div>
+            </div>
+            <div class="kpi kpi-lor-sand">
+              <div class="cap">Reservas consumidas</div>
+              <div class="val"><span id="c2_res">0,00</span> mi m³</div>
+            </div>
+          </div>
+
+          <div class="kpis">
+            <div class="kpi kpi-lor-blush">
+              <div class="cap">Último ano de operação</div>
+              <div class="val"><span id="c2_lastyear">—</span></div>
+            </div>
+            <div class="kpi priceBox kpi-lor-sage">
+              <div class="cap">Preço médio do modelo</div>
+              <div class="val"><span id="c2_price_pct">0,0</span>% do Brent</div>
+              <div class="sub">US$ <span id="c2_price_usd">0,00</span> / MMBtu</div>
+            </div>
+            <div class="kpi kpi-lor-stone">
+              <div class="cap">TIR (desalav. / alav.)</div>
+              <div class="val"><span id="c2_irr_unlev">—</span> / <span id="c2_irr_lev">—</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card scenario-premissas">
+          <h2>Premissas — Cenário 2 (Liquefação)</h2>
+
+          <div class="row">
+            <label><span>Produção diária</span><span><span id="c2_prod_lbl">88</span> mil m³/dia</span></label>
+            <input type="range" id="c2_prod" min="0" max="150" step="1" value="88">
+          </div>
+
+          <div class="row">
+            <label><span>Brent (US$/bbl)</span><span>US$ <span id="c2_brent_lbl">66.90</span></span></label>
+            <input type="range" id="c2_brent" min="40" max="100" step="0.1" value="66.9">
+          </div>
+
+          <div class="row">
+            <label><span>Preço de venda (% do Brent)</span><span><span id="c2_pct_lbl">25.0</span>%</span></label>
+            <input type="range" id="c2_pct" min="0" max="32" step="0.1" value="25">
+            <div class="small">Brent: US$ <span id="c2_brent_lbl2">66.90</span> / bbl → preço gás ≈ US$ <span id="c2_price_usd_lbl">16.73</span> / MMBtu</div>
+          </div>
+
+          <div class="row">
+            <label><span>Margem EBITDA</span><span><span id="c2_marg_lbl">65.0</span>%</span></label>
+            <input type="range" id="c2_marg" min="0" max="100" step="0.5" value="65">
+          </div>
+
+          <div class="row">
+            <label><span>Custo de abandono (R$ mi)</span><span>R$ <span id="c2_abd_lbl">30.00</span></span></label>
+            <input type="range" id="c2_abd" min="0" max="50" step="0.1" value="30">
+          </div>
+
+          <div class="row">
+            <label><span>CapEx (R$ mi)</span><span>R$ <span id="c2_capex_lbl">120.00</span></span></label>
+            <input type="range" id="c2_capex" min="0" max="150" step="0.5" value="120">
+          </div>
+
+          <div class="row">
+            <label><span>Construção / início (meses)</span><span><span id="c2_build_lbl">12</span></span></label>
+            <input type="range" id="c2_build" min="0" max="36" step="1" value="12">
+            <div class="small">CapEx dividido igualmente entre os meses de construção.</div>
+          </div>
+
+          <div class="row">
+            <label><span>Modelo alavancado?</span><span><input type="checkbox" id="c2_debt_on"></span></label>
+          </div>
+
+          <div id="debt_box" style="opacity:.55;pointer-events:none;">
+            <div class="row">
+              <label><span>% do CapEx financiado</span><span><span id="c2_debt_pct_lbl">80</span>%</span></label>
+              <input type="range" id="c2_debt_pct" min="0" max="100" step="1" value="80">
+            </div>
+
+            <div class="row">
+              <label><span>Carência (meses)</span><span><span id="c2_grace_lbl">12</span></span></label>
+              <input type="range" id="c2_grace" min="0" max="24" step="1" value="12">
+            </div>
+
+            <div class="row">
+              <label><span>Vencimento (meses, incl. carência)</span><span><span id="c2_maturity_lbl">60</span></span></label>
+              <input type="range" id="c2_maturity" min="0" max="120" step="1" value="60">
+            </div>
+
+            <div class="row">
+              <label><span>Custo da dívida (a.a.)</span><span><span id="c2_rate_lbl">9.0</span>%</span></label>
+              <input type="range" id="c2_rate" min="0" max="15" step="0.1" value="9">
+            </div>
+          </div>
+
+          <div class="row">
+            <label><span>Ke (real)</span><span><span id="c2_ke_lbl">25.0</span>%</span></label>
+            <input type="range" id="c2_ke" min="0" max="50" step="0.1" value="25">
+          </div>
+
+          <div class="small">Royalties 7,5% sobre receita; depreciação linear 10 anos; tributos 34% do EBT; dívida emitida conforme CapEx; vencimento inclui carência.</div>
+        </section>
+
+        <section class="card scenario-table">
+          <div class="flex">
+            <h3 style="margin:0;font-size:14px;">Fluxo de Caixa (R$ milhões, reais)</h3>
+            <div class="small">Resumo anual equivalente; fração ajusta último ano.</div>
+          </div>
+          <div style="overflow:auto; margin-top:8px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ano</th><th>Fraç.</th><th>Receita</th><th>Royalties</th><th>EBITDA</th><th>Aband.</th><th>Impostos</th><th>Capex</th><th>FCFE</th><th>PV</th>
+                </tr>
+              </thead>
+              <tbody id="c2_tbody">
+                <tr><td colspan="10" class="small">Sem dados.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <div class="note">Notas: (i) preços em US$/MMBtu derivados do Brent (%); (ii) royalties 7,5% da receita; (iii) impostos 34% sobre EBT; (iv) depreciação linear 10 anos; (v) NPV em R$ milhões; (vi) produção limitada a 470 MMm³.</div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Constantes ----------
+    var USD_BRL = 5.5, M3_PER_MMBTU = 26.8081, ROYALTY_RATE = 0.075, TAX_RATE = 0.34, START_YEAR = 2026, RESERVES_M3 = 470000000, DAYS_PER_MONTH = 365/12;
+
+    // Formatadores
+    function nf2(v){ return (v||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+    function nf0(v){ return (v||0).toLocaleString('pt-BR', {maximumFractionDigits:0}); }
+    function pf1(v){ return (v||0).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1}); }
+    function pf2(v){ return (v||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+    // XIRR robusto (prioriza raiz positiva)
+    function xirr(cfs, ts){
+      if(!cfs || cfs.length===0) return null;
+      var hasPos=false, hasNeg=false;
+      for(var i=0;i<cfs.length;i++){ if(cfs[i]>0) hasPos=true; if(cfs[i]<0) hasNeg=true; }
+      if(!(hasPos && hasNeg)) return null;
+
+      function f(r){
+        var s=0;
+        for(var i=0;i<cfs.length;i++){ s += cfs[i]/Math.pow(1+r, ts[i]); }
+        return s;
+      }
+      function df(r){
+        var s=0;
+        for(var i=0;i<cfs.length;i++){ s += (-ts[i]) * cfs[i]/Math.pow(1+r, ts[i]+1); }
+        return s;
+      }
+
+      // 1) Newton com chutes positivos
+      var guesses = [0.10,0.15,0.20,0.30,0.50];
+      for(var gIdx=0; gIdx<guesses.length; gIdx++){
+        var r = guesses[gIdx];
+        for(var it=0; it<100; it++){
+          var fr = f(r);
+          if(!isFinite(fr)) break;
+          if(Math.abs(fr) < 1e-10) return r;
+          var dfr = df(r);
+          if(!isFinite(dfr) || Math.abs(dfr) < 1e-14) break;
+          r = r - fr/dfr;
+          if(r <= -0.99) r = -0.99 + 1e-9;
+          if(r > 10) r = 10;
+        }
+      }
+
+      // 2) Bisseção positiva
+      function bisect(lo, hi){
+        var fLo = f(lo), fHi = f(hi);
+        if(!isFinite(fLo) || !isFinite(fHi)) return null;
+        if(fLo*fHi>0) return null;
+        for(var it=0; it<200; it++){
+          var mid = 0.5*(lo+hi);
+          var fm = f(mid);
+          if(!isFinite(fm)) return null;
+          if(Math.abs(fm) < 1e-10) return mid;
+          if(fLo*fm <= 0){ hi=mid; fHi=fm; } else { lo=mid; fLo=fm; }
+        }
+        return 0.5*(lo+hi);
+      }
+
+      var lastX = 0.0, lastF = f(lastX);
+      if(isFinite(lastF)){
+        for(var x=0.01; x<=10.0; x+=0.01){
+          var fx = f(x);
+          if(isFinite(fx) && lastF*fx <= 0){
+            var root = bisect(lastX, x);
+            if(root!=null) return root;
+          }
+          lastX = x; lastF = fx;
+        }
+      }
+
+      // 3) Região negativa (fallback)
+      lastX = -0.99; lastF = f(lastX);
+      if(isFinite(lastF)){
+        for(var x2=-0.98; x2<0.0; x2+=0.01){
+          var fx2 = f(x2);
+          if(isFinite(fx2) && lastF*fx2 <= 0){
+            var root2 = bisect(lastX, x2);
+            if(root2!=null) return root2;
+          }
+          lastX = x2; lastF = fx2;
+        }
+      }
+      return null;
+    }
+
+    // ---------- Cenário 1 ----------
+    function recalcC1(){
+      try{
+        var prodK = +document.getElementById('c1_prod').value;
+        var brent = +document.getElementById('c1_brent').value;
+        var pct   = +document.getElementById('c1_pct').value;
+        var marg  = +document.getElementById('c1_marg').value;
+        var abd   = +document.getElementById('c1_abd').value;
+        var capex = +document.getElementById('c1_capex').value;
+        var buy   = +document.getElementById('c1_buy').value;
+        var kePct = +document.getElementById('c1_ke').value;
+
+        document.getElementById('c1_prod_lbl').textContent = nf0(prodK);
+        document.getElementById('c1_brent_lbl').textContent = nf2(brent);
+        document.getElementById('c1_brent_lbl2').textContent = nf2(brent);
+        document.getElementById('c1_pct_lbl').textContent = pf1(pct);
+        document.getElementById('c1_marg_lbl').textContent = pf1(marg);
+        document.getElementById('c1_abd_lbl').textContent  = nf2(abd);
+        document.getElementById('c1_capex_lbl').textContent= nf2(capex);
+        document.getElementById('c1_buy_lbl').textContent  = nf2(buy);
+        document.getElementById('c1_ke_lbl').textContent   = pf1(kePct);
+
+        var ke = Math.max(0, kePct)/100;
+        var priceUSDperMMBtu = brent * (Math.max(0, pct)/100);
+        document.getElementById('c1_price_usd_lbl').textContent = nf2(priceUSDperMMBtu);
+        document.getElementById('c1_price_pct').textContent = pf1(pct);
+        document.getElementById('c1_price_usd').textContent = nf2(priceUSDperMMBtu);
+
+        var dailyM3 = Math.max(0, prodK)*1000;
+        var annualM3Full = dailyM3*365;
+
+        var fullYears=0, remainderM3=0, lastFrac=0;
+        if(annualM3Full>0){
+          fullYears = Math.floor(RESERVES_M3/annualM3Full);
+          remainderM3 = RESERVES_M3 - fullYears*annualM3Full;
+          lastFrac = remainderM3>0 ? (remainderM3/annualM3Full) : 0;
+        }
+        var hasPartial = lastFrac>0 && annualM3Full>0;
+        var nYears = annualM3Full===0 ? 0 : fullYears + (hasPartial?1:0);
+
+        var mmbtuFull = annualM3Full/M3_PER_MMBTU;
+        var revenueUSDfull = mmbtuFull * priceUSDperMMBtu;
+        var revenueBRLmiFull = (revenueUSDfull*USD_BRL)/1_000_000;
+
+        var npvMi = 0;
+        var margin = Math.max(0, Math.min(100, marg))/100;
+        var tbody = document.getElementById('c1_tbody');
+        tbody.innerHTML = "";
+        var times=[], cfs=[];
+
+        for(var i=1;i<=nYears;i++){
+          var isLast=i===nYears;
+          var frac=isLast && hasPartial ? lastFrac : 1;
+          var year = START_YEAR + (i-1);
+
+          var revenueMi = revenueBRLmiFull*frac;
+          var royaltiesMi = ROYALTY_RATE*revenueMi;
+          var ebitdaMi = margin*revenueMi;
+
+          var abdMi = isLast ? Math.max(0,abd) : 0;
+
+          var ebtMi = ebitdaMi; // abandono não entra na DRE
+          var taxesMi = ebtMi>0 ? TAX_RATE*ebtMi : 0;
+
+          var capexMi = (i===1 ? Math.max(0,capex)+Math.max(0,buy) : 0);
+          var fcfeMi = ebitdaMi - taxesMi - capexMi - abdMi;
+
+          var exp = isLast && hasPartial ? (i-1+frac) : i;
+          var pvMi = fcfeMi / Math.pow(1+ke, exp);
+          npvMi += pvMi;
+
+          times.push(exp);
+          cfs.push(fcfeMi);
+
+          var tr = document.createElement('tr');
+          function td(v){ var x=document.createElement('td'); x.textContent=v; return x; }
+          tr.appendChild(td(year));
+          tr.appendChild(td(frac.toFixed(3)));
+          tr.appendChild(td(nf2(revenueMi)));
+          tr.appendChild(td(nf2(royaltiesMi)));
+          tr.appendChild(td(nf2(ebitdaMi)));
+          tr.appendChild(td(nf2(abdMi)));
+          tr.appendChild(td(nf2(taxesMi)));
+          tr.appendChild(td(nf2(capexMi)));
+          tr.appendChild(td(nf2(fcfeMi)));
+          tr.appendChild(td(nf2(pvMi)));
+          tbody.appendChild(tr);
+        }
+
+        if(nYears===0){
+          npvMi = -(Math.max(0,capex)+Math.max(0,buy)) / Math.pow(1+ke,1);
+          var tr2 = document.createElement('tr');
+          tr2.innerHTML = '<td colspan="10" class="small">Sem produção. NPV considera Capex/compra no ano 1, descontado a Ke.</td>';
+          tbody.appendChild(tr2);
+        }
+
+        document.getElementById('c1_npv').textContent = nf2(npvMi);
+
+        var producedTotalM3 = annualM3Full===0 ? 0 : (fullYears*annualM3Full + (hasPartial?remainderM3:0));
+        var reservasConsumidasMiM3 = producedTotalM3/1_000_000;
+        var volMedioK = annualM3Full===0 ? 0 : (producedTotalM3/(365*(fullYears+(hasPartial?lastFrac:0))))/1000;
+        var lastYear = annualM3Full===0 ? '—' : (hasPartial ? (START_YEAR+fullYears) : (START_YEAR+fullYears-1));
+
+        document.getElementById('c1_res').textContent = nf2(reservasConsumidasMiM3);
+        document.getElementById('c1_volmed').textContent = nf0(volMedioK);
+        document.getElementById('c1_lastyear').textContent = lastYear;
+
+        var irrTxt = '—';
+        if((capex>0 || buy>0) && cfs.length>0){
+          var irr = xirr(cfs, times);
+          if(irr!=null) irrTxt = pf2(irr*100)+'%';
+        }
+        document.getElementById('c1_irr').textContent = irrTxt;
+      }catch(e){
+        console.error('Erro C1:', e);
+      }
+    }
+
+    // ---------- Cenário 2 ----------
+    function recalcC2(){
+      try{
+        var prodK = +document.getElementById('c2_prod').value;
+        var brent = +document.getElementById('c2_brent').value;
+        var pct   = +document.getElementById('c2_pct').value;
+        var marg  = +document.getElementById('c2_marg').value;
+        var abd   = +document.getElementById('c2_abd').value;
+        var capex = +document.getElementById('c2_capex').value;
+        var build = Math.max(0, Math.min(36, Math.round(+document.getElementById('c2_build').value)));
+        var debtOn = document.getElementById('c2_debt_on').checked;
+        var debtPct = +document.getElementById('c2_debt_pct').value;
+        var grace = Math.max(0, Math.min(24, Math.round(+document.getElementById('c2_grace').value)));
+        var maturity = Math.max(0, Math.min(120, Math.round(+document.getElementById('c2_maturity').value)));
+        var ratePct = +document.getElementById('c2_rate').value;
+        var kePct = +document.getElementById('c2_ke').value;
+
+        document.getElementById('c2_prod_lbl').textContent = nf0(prodK);
+        document.getElementById('c2_brent_lbl').textContent = nf2(brent);
+        document.getElementById('c2_brent_lbl2').textContent = nf2(brent);
+        document.getElementById('c2_pct_lbl').textContent   = pf1(pct);
+        document.getElementById('c2_marg_lbl').textContent  = pf1(marg);
+        document.getElementById('c2_abd_lbl').textContent   = nf2(abd);
+        document.getElementById('c2_capex_lbl').textContent = nf2(capex);
+        document.getElementById('c2_build_lbl').textContent = nf0(build);
+        document.getElementById('c2_debt_pct_lbl').textContent = nf0(debtPct);
+        document.getElementById('c2_grace_lbl').textContent = nf0(grace);
+        document.getElementById('c2_maturity_lbl').textContent = nf0(maturity);
+        document.getElementById('c2_rate_lbl').textContent  = pf1(ratePct);
+        document.getElementById('c2_ke_lbl').textContent    = pf1(kePct);
+
+        var debtBox = document.getElementById('debt_box');
+        debtBox.style.opacity = debtOn ? '1' : '.55';
+        debtBox.style.pointerEvents = debtOn ? 'auto' : 'none';
+
+        var ke = Math.max(0, kePct)/100;
+        var priceUSDperMMBtu = brent * (Math.max(0, Math.min(32, pct))/100);
+        document.getElementById('c2_price_pct').textContent = pf1(pct);
+        document.getElementById('c2_price_usd').textContent = nf2(priceUSDperMMBtu);
+
+        var dailyM3=Math.max(0,prodK)*1000, monthlyM3=dailyM3*DAYS_PER_MONTH, totalResM3=470*1_000_000;
+        var capexMonths = Math.max(1, build), opStartM = build;
+        var totalCapexMi = Math.max(0,capex), capexPerMonthMi = totalCapexMi/capexMonths;
+
+        var depMonths = 120, depPerMonthMi = totalCapexMi/depMonths;
+
+        var financedMi = debtOn ? (totalCapexMi*Math.max(0,Math.min(100,debtPct))/100) : 0;
+        var debtRateMonthly = (Math.max(0,ratePct)/100)/12;
+        var graceMonths = grace, maturityMonths = maturity, amortMonths = Math.max(0, maturityMonths - graceMonths);
+
+        var month=0, producedM3=0, maxMonths=6000, debtOutstanding=0;
+        var mTimesU=[], mCfsU=[], mTimesL=[], mCfsL=[], npvU=0, npvL=0;
+        var yearMap = {};
+
+        while(month<maxMonths && producedM3<totalResM3){
+          var tYears = month/12;
+          var capexThis = (month<capexMonths) ? capexPerMonthMi : 0;
+
+          var mProd=0;
+          if(month>=opStartM && monthlyM3>0){
+            mProd = Math.min(monthlyM3, totalResM3 - producedM3);
+          }
+          producedM3 += mProd;
+
+          var mmbtu = mProd/M3_PER_MMBTU;
+          var revenueUSD = mmbtu*priceUSDperMMBtu;
+          var revenueMi = (revenueUSD*USD_BRL)/1_000_000;
+
+          var royaltiesMi = ROYALTY_RATE*revenueMi;
+          var effMargin = Math.max(0,Math.min(100,marg))/100;
+          var ebitdaMi = effMargin*revenueMi;
+
+          var depMi = (month>=opStartM && month<opStartM+depMonths) ? depPerMonthMi : 0;
+
+          var isLastOp = (producedM3>=totalResM3 && mProd>0);
+          var abdCashMi = isLastOp ? Math.max(0,abd) : 0;
+
+          // Dívida
+          var drawMi=0, interestMi=0, principalMi=0;
+          if(debtOn){
+            var financedThis = (month<capexMonths) ? (financedMi/capexMonths) : 0;
+            drawMi = financedThis;
+            var interestBase = debtOutstanding;
+            interestMi = interestBase>0 ? interestBase*debtRateMonthly : 0;
+            debtOutstanding += drawMi;
+
+            if(month>=graceMonths && month<maturityMonths){
+              if(amortMonths>0){
+                var remainingMonths = maturityMonths - Math.max(month, graceMonths);
+                principalMi = debtOutstanding/remainingMonths;
+              } else {
+                if(month===graceMonths) principalMi = debtOutstanding;
+              }
+            } else if(month>=maturityMonths && debtOutstanding>0){
+              principalMi = debtOutstanding;
+            }
+            debtOutstanding = Math.max(0, debtOutstanding - principalMi);
+          }
+
+          // DRE sem abandono
+          var ebtUnlev = ebitdaMi - depMi;
+          var taxUnlev = ebtUnlev>0 ? TAX_RATE*ebtUnlev : 0;
+          var netIncUnlev = ebtUnlev - taxUnlev;
+
+          var ebtLev = ebtUnlev - interestMi;
+          var taxLev = ebtLev>0 ? TAX_RATE*ebtLev : 0;
+          var netIncLev = ebtLev - taxLev;
+
+          // FCFE (abandono apenas em caixa)
+          var fcfeU = netIncUnlev + depMi - capexThis - abdCashMi;
+          var netBorrow = drawMi - principalMi;
+          var fcfeL = netIncLev + depMi - capexThis + netBorrow - abdCashMi;
+
+          var pvU = fcfeU/Math.pow(1+ke, tYears);
+          var pvL = fcfeL/Math.pow(1+ke, tYears);
+          npvU += pvU; npvL += pvL;
+
+          mTimesU.push(tYears); mCfsU.push(fcfeU);
+          mTimesL.push(tYears); mCfsL.push(fcfeL);
+
+          var year = START_YEAR + Math.floor(month/12);
+          if(!yearMap[year]){
+            yearMap[year] = {frac:0,revenue:0,royalties:0,ebitda:0,aband:0,taxes:0,capex:0,fcfe:0,pv:0};
+          }
+          var ym = yearMap[year];
+          ym.revenue += revenueMi;
+          ym.royalties += royaltiesMi;
+          ym.ebitda += ebitdaMi;
+          ym.aband += abdCashMi;
+          ym.taxes += taxUnlev;
+          ym.capex += capexThis;
+          ym.fcfe += fcfeU;
+          ym.pv += pvU;
+          if(monthlyM3>0 && mProd>0){
+            ym.frac += Math.min(1, mProd/monthlyM3)/12;
+          }
+
+          month++;
+        }
+
+        var irrU = xirr(mCfsU, mTimesU);
+        var irrL = xirr(mCfsL, mTimesL);
+
+        document.getElementById('c2_irr_unlev').textContent = irrU!=null ? (pf2(irrU*100)+'%') : '—';
+        document.getElementById('c2_irr_lev').textContent = irrL!=null ? (pf2(irrL*100)+'%') : '—';
+
+        document.getElementById('c2_npv_unlev').textContent = nf2(npvU);
+        document.getElementById('c2_npv_lev').textContent = nf2(npvL);
+
+        var opMonths = Math.max(0, month - build);
+        var volMedK = opMonths>0 ? (producedM3/(opMonths*DAYS_PER_MONTH))/1000 : 0;
+        var lastYear = opMonths>0 ? (START_YEAR + Math.floor((build + opMonths - 1)/12)) : '—';
+
+        document.getElementById('c2_volmed').textContent = nf0(volMedK);
+        document.getElementById('c2_res').textContent = nf2(producedM3/1_000_000);
+        document.getElementById('c2_lastyear').textContent = lastYear;
+
+        var tbody2 = document.getElementById('c2_tbody');
+        tbody2.innerHTML = '';
+        var yearKeys = Object.keys(yearMap).map(function(k){ return +k; }).sort(function(a,b){ return a-b; });
+        if(yearKeys.length===0){
+          var trEmpty=document.createElement('tr');
+          trEmpty.innerHTML='<td colspan="10" class="small">Sem dados.</td>';
+          tbody2.appendChild(trEmpty);
+        }else{
+          yearKeys.forEach(function(y){
+            var data = yearMap[y];
+            var tr=document.createElement('tr');
+            function td(val){ var cell=document.createElement('td'); cell.textContent=val; return cell; }
+            tr.appendChild(td(y));
+            tr.appendChild(td(data.frac.toFixed(3)));
+            tr.appendChild(td(nf2(data.revenue)));
+            tr.appendChild(td(nf2(data.royalties)));
+            tr.appendChild(td(nf2(data.ebitda)));
+            tr.appendChild(td(nf2(data.aband)));
+            tr.appendChild(td(nf2(data.taxes)));
+            tr.appendChild(td(nf2(data.capex)));
+            tr.appendChild(td(nf2(data.fcfe)));
+            tr.appendChild(td(nf2(data.pv)));
+            tbody2.appendChild(tr);
+          });
+        }
+
+      }catch(e){
+        console.error('Erro C2:', e);
+      }
+    }
+
+    // Bind
+    function bindInputs(){
+      ['c1_prod','c1_brent','c1_pct','c1_marg','c1_abd','c1_capex','c1_buy','c1_ke']
+        .forEach(function(id){ var el=document.getElementById(id); el.addEventListener('input', recalcC1); el.addEventListener('change', recalcC1); });
+
+      ['c2_prod','c2_brent','c2_pct','c2_marg','c2_abd','c2_capex','c2_build','c2_debt_pct','c2_grace','c2_maturity','c2_rate','c2_ke']
+        .forEach(function(id){ var el=document.getElementById(id); el.addEventListener('input', recalcC2); el.addEventListener('change', recalcC2); });
+
+      document.getElementById('c2_debt_on').addEventListener('change', recalcC2);
+
+      document.getElementById('resetBtn').addEventListener('click', function(){
+        // Defaults C1
+        document.getElementById('c1_prod').value=72;
+        document.getElementById('c1_brent').value=66.9;
+        document.getElementById('c1_pct').value=10;
+        document.getElementById('c1_marg').value=92.5;
+        document.getElementById('c1_abd').value=30;
+        document.getElementById('c1_capex').value=0;
+        document.getElementById('c1_buy').value=0;
+        document.getElementById('c1_ke').value=25;
+        // Defaults C2
+        document.getElementById('c2_prod').value=88;
+        document.getElementById('c2_brent').value=66.9;
+        document.getElementById('c2_pct').value=25;
+        document.getElementById('c2_marg').value=65;
+        document.getElementById('c2_abd').value=30;
+        document.getElementById('c2_capex').value=120;
+        document.getElementById('c2_build').value=12;
+        document.getElementById('c2_debt_on').checked=false;
+        document.getElementById('c2_debt_pct').value=80;
+        document.getElementById('c2_grace').value=12;
+        document.getElementById('c2_maturity').value=60;
+        document.getElementById('c2_rate').value=9;
+        document.getElementById('c2_ke').value=25;
+        recalcC1(); recalcC2();
+      });
+
+      // Tabs
+      var v1 = document.getElementById('view-venda');
+      var v2 = document.getElementById('view-liq');
+      var b1 = document.getElementById('tab-venda');
+      var b2 = document.getElementById('tab-liq');
+      b1.addEventListener('click', function(){
+        b1.classList.add('active'); b2.classList.remove('active');
+        v1.classList.remove('hidden'); v2.classList.add('hidden');
+      });
+      b2.addEventListener('click', function(){
+        b2.classList.add('active'); b1.classList.remove('active');
+        v2.classList.remove('hidden'); v1.classList.add('hidden');
+      });
+    }
+
+    // Init
+    (function(){
+      bindInputs();
+      recalcC1(); recalcC2();
+    })();
+  </script>
+</body>
+</html>
